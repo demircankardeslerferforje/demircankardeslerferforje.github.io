@@ -1,4 +1,4 @@
-/* Demircan Kardeşler — site betiği (bağımlılıksız) */
+/* Betavivess Steel — site betiği (bağımlılıksız) */
 (function () {
   "use strict";
   var C = window.SITE_CONFIG || {};
@@ -147,72 +147,60 @@
     if (e.key === "ArrowRight") { e.preventDefault(); showLb(lbIndex + 1); }
   });
 
-
-  /* ---- Koyu / açık tema ---- */
-  var root = document.documentElement, tg = $("#themeToggle");
-  var mqLight = window.matchMedia ? window.matchMedia("(prefers-color-scheme: light)") : null;
-  function setTheme(t, save) {
-    root.setAttribute("data-theme", t);
-    var m = $('meta[name="theme-color"]'); if (m) m.setAttribute("content", t === "light" ? "#f3f1ec" : "#121417");
-    if (tg) { tg.setAttribute("aria-pressed", String(t === "light")); tg.title = t === "light" ? "Koyu temaya geç" : "Açık temaya geç"; }
-    if (save) { try { localStorage.setItem("dk-theme", t); } catch (e) {} }
-  }
-  setTheme(root.getAttribute("data-theme") === "light" ? "light" : "dark", false);
-  if (tg) tg.addEventListener("click", function () {
-    root.classList.add("theme-anim");
-    setTheme(root.getAttribute("data-theme") === "light" ? "dark" : "light", true);
-    setTimeout(function () { root.classList.remove("theme-anim"); }, 450);
-  });
-  if (mqLight) {
-    var onSys = function (e) {
-      var saved; try { saved = localStorage.getItem("dk-theme"); } catch (x) {}
-      if (saved !== "light" && saved !== "dark") setTheme(e.matches ? "light" : "dark", false);
-    };
-    if (mqLight.addEventListener) mqLight.addEventListener("change", onSys); else if (mqLight.addListener) mqLight.addListener(onSys);
-  }
-
-  /* ---- Kaydırdıkça kurulan çelik yapı (arka plan) ---- */
-  (function () {
-    var svg = $(".bp__svg"); if (!svg) return;
-    var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    var els = $$("[data-s]", svg).map(function (el) {
-      return { el: el, s: +el.getAttribute("data-s"), e: +el.getAttribute("data-e"), line: el.classList.contains("bp-l"), last: -1 };
+  /* ---- Hizmet kartından teklif formuna ---- */
+  var sel = $("#q-hizmet");
+  $$("[data-service]").forEach(function (a) {
+    a.addEventListener("click", function () {
+      var v = a.getAttribute("data-service").replace(/&amp;/g, "&");
+      if (sel) for (var i = 0; i < sel.options.length; i++) if (sel.options[i].value === v) sel.selectedIndex = i;
     });
-    function ease(t) { return 1 - Math.pow(1 - t, 3); }
-    function paint(p) {
-      for (var i = 0; i < els.length; i++) {
-        var o = els[i], t = (p - o.s) / (o.e - o.s);
-        t = t <= 0 ? 0 : t >= 1 ? 1 : ease(t);
-        t = Math.round(t * 1000) / 1000;
-        if (t === o.last) continue;
-        o.last = t;
-        if (o.line) o.el.style.strokeDashoffset = String(1 - t);
-        else { o.el.style.opacity = String(t); o.el.style.transform = t === 1 ? "" : "translate3d(0," + ((1 - t) * -14).toFixed(1) + "px,0)"; }
+  });
+
+  /* ---- Teklif formu: WhatsApp / e-posta (arka uç yok) ---- */
+  var form = $("#qform"), msg = $("#qform-msg"), via = "wa";
+  if (form) {
+    $$("button[type=submit]", form).forEach(function (b) {
+      b.addEventListener("click", function () { via = b.getAttribute("data-via"); });
+    });
+    var baseNote = msg ? msg.textContent : "";
+    function bad(id, on) {
+      var el = $("#" + id), box = el.closest(".field"), er = $("#" + id + "-e");
+      if (box) box.classList.toggle("is-bad", on);
+      if (er) er.hidden = !on;
+      el.setAttribute("aria-invalid", on ? "true" : "false");
+    }
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var f = form.elements;
+      var ad = f.ad.value.trim(), tel = f.tel.value.trim();
+      var okAd = ad.length >= 2, okTel = tel.replace(/\D/g, "").length >= 10;
+      bad("q-ad", !okAd); bad("q-tel", !okTel);
+      if (!okAd || !okTel) { (okAd ? f.tel : f.ad).focus(); if (msg) { msg.classList.remove("ok"); msg.textContent = "Lütfen işaretli alanları kontrol edin."; } return; }
+      var il = f.il.value.trim(), hz = f.hizmet.value, ac = f.aciklama.value.trim();
+      var lines = ["Merhaba, Betavivess Steel'den fiyat teklifi almak istiyorum.", "",
+        "Ad soyad / firma: " + ad, "Telefon: " + tel];
+      if (il) lines.push("İl: " + il);
+      if (hz) lines.push("Hizmet türü: " + hz);
+      if (ac) lines.push("", "Açıklama:", ac);
+      var text = lines.join("\n");
+      if (via === "mail") {
+        var subject = "Teklif talebi" + (hz ? " — " + hz : "") + (il ? " (" + il + ")" : "");
+        window.location.href = "mailto:" + (C.email || "") + "?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(text);
+      } else {
+        var url = "https://wa.me/" + (C.whatsappNumber || "") + "?text=" + encodeURIComponent(text);
+        var a = document.createElement("a");
+        a.href = url; a.target = "_blank"; a.rel = "noopener";
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
       }
-    }
-    if (reduce) { svg.classList.add("bp--static"); return; }
-    svg.classList.add("bp--live");
-    var target = 0, cur = 0, raf = 0;
-    function progress() {
-      var max = (document.scrollingElement || root).scrollHeight - window.innerHeight;
-      // yapı, sayfanın hero sonrasından başlayıp sayfa sonuna yaklaşırken tamamlanır
-      var p = max > 0 ? window.scrollY / max : 1;
-      return Math.min(1, Math.max(0, (p - 0.04) / 0.8));
-    }
-    function tick() {
-      cur += (target - cur) * 0.18;
-      if (Math.abs(target - cur) < 0.0008) cur = target;
-      paint(cur);
-      raf = cur === target ? 0 : requestAnimationFrame(tick);
-    }
-    function onS() { target = progress(); if (!raf) raf = requestAnimationFrame(tick); }
-    cur = target = progress(); paint(cur);
-    window.addEventListener("scroll", onS, { passive: true });
-    window.addEventListener("resize", onS, { passive: true });
-  })();
+      if (msg) { msg.classList.add("ok"); msg.textContent = "Mesajınız " + (via === "mail" ? "e-posta" : "WhatsApp") + " uygulamasında hazırlandı. Göndermeyi unutmayın."; }
+    });
+    ["q-ad", "q-tel"].forEach(function (id) {
+      $("#" + id).addEventListener("input", function () { bad(id, false); });
+    });
+  }
 
   /* ---- Görünür olunca beliren öğeler ---- */
-  var rv = $$(".card, .why__list li, .step, .proj__photo, .proj__draw, .proj__info, .contact__list li, .sec__head");
+  var rv = $$(".card, .why__list li, .step, .proj__photo, .proj__info, .contact__list li, .sec__head, .qform");
   if ("IntersectionObserver" in window && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
     rv.forEach(function (el) { el.classList.add("rv"); });
     var io = new IntersectionObserver(function (ents) {

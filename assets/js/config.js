@@ -1,13 +1,12 @@
 /* =====================================================================
-   DEMİRCAN KARDEŞLER — SİTE AYARLARI
+   BETAVIVESS STEEL — SİTE AYARLARI
    Telefon, e-posta, WhatsApp mesajı ve galeri listesi YALNIZCA bu dosyadan
    değiştirilir. HTML'e dokunmanız gerekmez.
    ===================================================================== */
 window.SITE_CONFIG = {
   /* ------------------------------------------------------------------
-     E-POSTA  >>> DEĞİŞTİRİLECEK YER <<<
-     Yeni Gmail hesabı kesinleşince aşağıdaki adresi güncelleyin.
-     (Geçici olarak planlanan adres yazılı.)
+     E-POSTA  >>> Teklif formu e-postaları bu adrese gider <<<
+     Kurumsal e-posta kesinleşince aşağıdaki adresi güncelleyin.
      ------------------------------------------------------------------ */
   email: "demircankardeslerferforje@gmail.com",
 
@@ -17,7 +16,7 @@ window.SITE_CONFIG = {
 
   /* WhatsApp: numara (yalnızca rakam) ve hazır mesaj */
   whatsappNumber: "905315560444",
-  whatsappMessage: "Merhaba, web sitenizden ulaşıyorum. Bir iş için bilgi ve fiyat teklifi almak istiyorum.",
+  whatsappMessage: "Merhaba, Betavivess Steel web sitesinden ulaşıyorum. Bir iş için bilgi ve fiyat teklifi almak istiyorum.",
 
   instagram: "https://www.instagram.com/demircankardeslerferforje/",
   instagramHandle: "@demircankardeslerferforje"
